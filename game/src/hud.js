@@ -1,96 +1,48 @@
-// hud.js — DOM heads-up display, shared by all renderers so the HUD is
-// identical (and identically readable at 768x480) in every variant.
-import { RECIPES, canAfford } from './sim.js';
-import { phaseLabel } from './state.js';
-
-const INV_LABELS = {
-  wood: ['Emberwood', '#ff9a3c'],
-  shard: ['Obsidian', '#b78cff'],
-  stone: ['Stone', '#c9c9c9'],
-  fruit: ['Emberfruit', '#ff5a3c'],
-  fuel: ['Fuel', '#ffd23c'],
-  torch: ['Torch', '#ffb347'],
-};
-
-let built = false;
-
-export function buildHud() {
-  if (built) return;
-  built = true;
-  const root = document.getElementById('hud');
-  root.innerHTML = `
-    <div id="hud-top">
-      <div id="hud-day"><span id="hud-daynum">DAY 1</span><span id="hud-phase">SIANG</span></div>
-      <div class="bar-row"><span class="bar-ico">♥</span><div class="bar"><div id="bar-hp"></div></div><span id="hp-num" class="bar-num">100</span></div>
-      <div class="bar-row"><span class="bar-ico">◆</span><div class="bar"><div id="bar-hunger"></div></div><span id="hunger-num" class="bar-num">100</span></div>
-    </div>
-    <div id="hud-inv"></div>
-    <div id="hud-craft"><div id="craft-title">CRAFT — C untuk buka/tutup</div><div id="craft-list"></div></div>
-    <div id="hud-hint"></div>
-    <div id="hud-log"></div>
-    <div id="hud-center"></div>
-    <div id="hud-vignette"></div>`;
-  const list = document.getElementById('craft-list');
-  for (const [key, r] of Object.entries(RECIPES)) {
-    const cost = Object.entries(r.cost).map(([k, v]) => v + ' ' + INV_LABELS[k][0]).join(' + ');
-    const b = document.createElement('button');
-    b.className = 'craft-btn';
-    b.dataset.key = key;
-    b.innerHTML = `<b>${r.name}</b><span>${cost}</span><i>${r.desc}</i>`;
-    list.appendChild(b);
-  }
-  const burn = document.createElement('button');
-  burn.className = 'craft-btn burn';
-  burn.dataset.key = 'burn';
-  burn.innerHTML = '<b>Burn Wood → Fuel</b><span>1 Emberwood</span><i>+2 fuel, tapi kayu dinding berkurang</i>';
-  list.appendChild(burn);
+// HOWLPEAK hud.js — HUD bars, inventory, craft menu, banners
+import { RECIPES } from "./state.js";
+function bar(c, x, y, w, v, col, label) {
+  c.fillStyle = "rgba(10,18,28,0.78)"; c.fillRect(x - 4, y - 16, w + 8, 38);
+  c.fillStyle = "#fff"; c.font = "bold 12px system-ui"; c.fillText(label, x, y - 3);
+  c.fillStyle = "#26313f"; c.fillRect(x, y + 2, w, 10);
+  c.fillStyle = col; c.fillRect(x, y + 2, w * Math.max(0, Math.min(1, v / 100)), 10);
+  c.fillStyle = "#fff"; c.font = "bold 11px system-ui"; c.fillText(Math.round(v) + "", x + w + 8, y + 12);
 }
-
-export function updateHud(state, onCraft) {
-  buildHud();
-  const p = state.player;
-  document.getElementById('hud-daynum').textContent = 'DAY ' + state.day + ' / 5';
-  document.getElementById('hud-phase').textContent = phaseLabel(state.timeOfDay);
-  document.getElementById('bar-hp').style.width = p.hp + '%';
-  document.getElementById('bar-hunger').style.width = p.hunger + '%';
-  document.getElementById('hp-num').textContent = Math.ceil(p.hp);
-  document.getElementById('hunger-num').textContent = Math.ceil(p.hunger);
-
-  const inv = document.getElementById('hud-inv');
-  let html = '';
-  for (const [k, [label, color]] of Object.entries(INV_LABELS)) {
-    html += `<div class="inv-slot"><span class="inv-dot" style="background:${color}"></span><span class="inv-name">${label}</span><b>${state.inv[k] || 0}</b></div>`;
-  }
-  html += `<div class="inv-slot"><span class="inv-dot" style="background:#ff6a3c">☠</span><span class="inv-name">Wraith dibunuh</span><b>${state.kills}</b></div>`;
-  inv.innerHTML = html;
-
-  const craftEl = document.getElementById('hud-craft');
-  craftEl.classList.toggle('open', state.craftOpen);
-  document.querySelectorAll('.craft-btn').forEach((b) => {
-    const key = b.dataset.key;
-    const afford = key === 'burn' ? state.inv.wood >= 1 : canAfford(state.inv, RECIPES[key].cost);
-    b.classList.toggle('cant', !afford);
-    b.onclick = () => onCraft(key);
+export function drawHud(c, g, night) {
+  c.fillStyle = "rgba(10,18,28,0.85)"; c.fillRect(0, 0, 1280, 54);
+  c.fillStyle = "#ffd23f"; c.font = "bold 24px system-ui"; c.fillText("▲ HOWLPEAK", 16, 36);
+  c.fillStyle = "#fff"; c.font = "bold 15px system-ui";
+  c.fillText((night ? "☾ NIGHT " : "☀ DAY ") + g.day + " / 7 · Survive 7 Summit Nights", 300, 36);
+  c.fillText(g.message, 700, 36);
+  bar(c, 18, 86, 170, g.health, "#ff5252", "♥ HEALTH");
+  bar(c, 18, 128, 170, g.hunger, "#ffb02e", "● HUNGER");
+  bar(c, 18, 170, 170, g.warmth, "#4fc3ff", "▲ WARMTH " + (night ? "(falling!)" : ""));
+  // inventory panel
+  c.fillStyle = "rgba(10,18,28,0.82)"; c.fillRect(1000, 62, 264, 128);
+  c.fillStyle = "#ffd23f"; c.font = "bold 14px system-ui"; c.fillText("INVENTORY", 1014, 84);
+  c.fillStyle = "#fff"; c.font = "bold 13px system-ui";
+  const items = [["Pine Log", g.inv.log], ["Stone", g.inv.stone], ["Ice Crystal", g.inv.crystal], ["Mtn Berries", g.inv.berry], ["Goat Meat", g.inv.meat]];
+  items.forEach((it, i) => c.fillText(it[0] + ": " + it[1], 1014, 106 + i * 17));
+  if (g.gatheredFlash) { c.fillStyle = "rgba(10,18,28,0.8)"; c.fillRect(452, 62, 300, 26); c.fillStyle = "#8dff8a"; c.font = "bold 15px system-ui"; c.fillText("Collected: " + g.gatheredFlash, 462, 80); }
+  c.fillStyle = "rgba(10,18,28,0.75)"; c.fillRect(16, 660, 880, 44);
+  c.fillStyle = "#fff"; c.font = "13px system-ui";
+  c.fillText("WASD/Arrows move · E gather / hunt · F eat berries · C craft menu · 1-6 craft · Wood: burn for warmth OR save for the rope bridge", 26, 687);
+  if (g.built.length) { c.fillStyle = "#ffe9a8"; c.font = "bold 13px system-ui"; c.fillText("Built: " + g.built.join(" · "), 1010, 660); }
+  if (g.craftOpen) drawCraft(c, g);
+  if (g.over) banner(c, "#ff5252", "THE MOUNTAIN TOOK YOU — Night " + g.day + ". Press R to try again.");
+  if (g.won) banner(c, "#8dff8a", "★ YOU SURVIVED 7 SUMMIT NIGHTS ON HOWLPEAK!");
+}
+function banner(c, col, txt) { c.fillStyle = "rgba(8,10,20,0.88)"; c.fillRect(190, 300, 900, 90); c.fillStyle = col; c.font = "bold 25px system-ui"; c.fillText(txt, 220, 355); }
+export function drawCraft(c, g) {
+  c.fillStyle = "rgba(10,16,26,0.94)"; c.fillRect(330, 120, 620, 400);
+  c.strokeStyle = "#ffd23f"; c.lineWidth = 3; c.strokeRect(330, 120, 620, 400);
+  c.fillStyle = "#ffd23f"; c.font = "bold 22px system-ui"; c.fillText("CRAFT — press number key", 360, 162);
+  c.font = "14px system-ui";
+  RECIPES.forEach((r, i) => {
+    const cost = Object.entries(r.cost).map(([k, v]) => k + "×" + v).join(" ");
+    const can = Object.entries(r.cost).every(([k, v]) => g.inv[k] >= v);
+    c.fillStyle = g.built.includes(r.id) || (r.id === "axe" && g.hasAxe) ? "#8dff8a" : can ? "#ffffff" : "#9fb2c8";
+    c.fillText((i + 1) + ". " + r.name + "  [" + cost + "] — " + r.desc, 360, 200 + i * 46);
   });
-
-  const hint = document.getElementById('hud-hint');
-  const tgt = p.gatherTarget;
-  hint.textContent = tgt
-    ? 'E — mengumpulkan… ' + Math.round(p.gatherProg * 100) + '%'
-    : 'WASD gerak · E kumpul · SPASI serang · T obor · 1-4 craft · F bakar kayu';
-
-  const logEl = document.getElementById('hud-log');
-  logEl.innerHTML = state.log.map((l) => `<div>${l.text}</div>`).join('');
-
-  const center = document.getElementById('hud-center');
-  if (state.over === 'won') {
-    center.innerHTML = '<div class="end won">RIDGELINE HELD — 5 hari selamat!</div>';
-  } else if (state.over === 'lost') {
-    center.innerHTML = '<div class="end lost">KAMU TUMBANG — abu menelan Ridge… (R untuk ulang)</div>';
-  } else {
-    center.innerHTML = '';
-  }
-
-  const vg = document.getElementById('hud-vignette');
-  vg.style.opacity = p.hurtFlash > 0 ? '0.55' : '0';
+  c.fillStyle = "#ffe9a8"; c.font = "bold 14px system-ui";
+  c.fillText("Chain: log+stone → axe · crystal+log → ice lantern · bridge opens upper zone", 360, 492);
 }
