@@ -53,18 +53,44 @@ export function drawWorld(c, g, w, cam) {
       const label = L.state === "pounce" ? "SNOW LEOPARD — POUNCES!" : "SNOW LEOPARD";
       c.font = "bold 12px system-ui"; const tw = c.measureText(label).width;
       const bx2 = Math.max(6, Math.min(1280 - tw - 22, lx - tw / 2 - 8)), by2 = ly - 52;
-      c.fillStyle = "rgba(10,18,28,0.85)"; c.fillRect(bx2, by2, tw + 16, 20);
+      c.fillStyle = "#0a121c"; c.fillRect(bx2, by2, tw + 16, 20);
       c.fillStyle = L.state === "pounce" ? "#ffb3b3" : "#ffe9a8"; c.fillText(label, bx2 + 8, by2 + 15);
-      c.fillStyle = "rgba(10,18,28,0.85)"; c.fillRect(bx2, by2 + 23, 64, 9);
+      c.fillStyle = "#0a121c"; c.fillRect(bx2, by2 + 23, 64, 9);
       c.fillStyle = "#26313f"; c.fillRect(bx2 + 2, by2 + 25, 60, 5);
       c.fillStyle = "#8dff8a"; c.fillRect(bx2 + 2, by2 + 25, 60 * ((L.hp || 3) / 3), 5);
       c.fillStyle = "#fff"; c.font = "bold 9px system-ui"; c.fillText("HP", bx2 + 68, by2 + 31);
     }
   });
-  // avalanche
+  // avalanche: a real tumbling mass — snow boulders, dark rocks, dust cloud
   const A = w.avalanche;
   if (A.warn > 0) { c.fillStyle = "rgba(255,80,60,0.9)"; c.font = "bold 22px system-ui"; c.fillText("⚠ RUMBLE — AVALANCHE COMING!", 250, 120); }
-  if (A.active) { c.fillStyle = "rgba(245,250,255,0.92)"; c.beginPath(); c.ellipse(A.x - cam.x, A.y - cam.y, 150, 90, 0, 0, 7); c.fill(); c.fillStyle = "#5b6b82"; c.font = "bold 16px system-ui"; c.fillText("AVALANCHE!", A.x - 52 - cam.x, A.y - cam.y); }
+  if (A.active) {
+    const ax = A.x - cam.x, ay = A.y - cam.y;
+    // powder dust cloud trailing behind / below the mass
+    c.fillStyle = "rgba(245,250,255,0.55)";
+    for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(ax - 60 + i * 26, ay + 44 + Math.sin(i * 2.3) * 12, 34 + (i % 3) * 10, 20 + (i % 2) * 7, 0, 0, 7); c.fill(); }
+    c.fillStyle = "rgba(230,240,250,0.75)";
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(ax - 30 + i * 30, ay + 74, 26, 13, 0, 0, 7); c.fill(); }
+    // motion streaks above the mass (falling direction)
+    c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(ax - 70 + i * 28, ay - 78 - (i % 3) * 14); c.lineTo(ax - 62 + i * 28, ay - 34 - (i % 3) * 10); c.stroke(); }
+    // snow boulders (deterministic pseudo-random sizes/offsets)
+    for (let i = 0; i < 13; i++) {
+      const bx2 = ax - 84 + ((i * 53) % 168), by2 = ay - 30 + ((i * 37) % 62), br = 13 + ((i * 29) % 17);
+      c.fillStyle = i % 3 === 2 ? "#c9d8e8" : "#f7fbff";
+      c.beginPath(); c.arc(bx2, by2, br, 0, 7); c.fill();
+      c.strokeStyle = "#8fa5bd"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "rgba(160,185,210,0.7)"; c.beginPath(); c.arc(bx2 + br * 0.3, by2 + br * 0.35, br * 0.45, 0, 7); c.fill();
+    }
+    // dark rocks mixed into the slide
+    c.fillStyle = "#4c5a6e";
+    for (let i = 0; i < 5; i++) {
+      const rx = ax - 66 + ((i * 67) % 140), ry = ay - 18 + ((i * 41) % 48), rs = 8 + ((i * 13) % 7);
+      c.beginPath(); c.moveTo(rx - rs, ry + rs * 0.6); c.lineTo(rx - rs * 0.2, ry - rs); c.lineTo(rx + rs, ry - rs * 0.3); c.lineTo(rx + rs * 0.6, ry + rs * 0.7); c.closePath(); c.fill();
+    }
+    c.fillStyle = "rgba(10,18,28,0.88)"; c.fillRect(ax - 62, ay + 92, 124, 22);
+    c.fillStyle = "#ffb3b3"; c.font = "bold 15px system-ui"; c.fillText("AVALANCHE!", ax - 52, ay + 108);
+  }
   // player: orange parka — the warm accent
   const px = g.px - cam.x, py = g.py - cam.y;
   c.fillStyle = "rgba(0,0,0,0.2)"; c.beginPath(); c.ellipse(px, py + 15, 13, 5, 0, 0, 7); c.fill();
@@ -72,28 +98,90 @@ export function drawWorld(c, g, w, cam) {
   c.fillStyle = "#ffd9a8"; c.beginPath(); c.arc(px, py - 15, 8, 0, 7); c.fill();
   c.fillStyle = "#33404f"; c.fillRect(px - 9, py - 23, 18, 6);
   if (g.hasAxe) { c.strokeStyle = "#8a5a33"; c.lineWidth = 4; c.beginPath(); c.moveTo(px + 10, py); c.lineTo(px + 20, py - 10); c.stroke(); }
-  // YOU label: opaque pill above the head, drawn last so no tree/structure covers it
-  c.fillStyle = "rgba(10,18,28,0.88)"; c.fillRect(px - 24, py - 56, 48, 18);
+  // YOU label: fully opaque pill above the head, drawn last so no tree/structure covers it
+  c.fillStyle = "#0a121c"; c.fillRect(px - 24, py - 56, 48, 18);
   c.fillStyle = "#ffd23f"; c.font = "bold 12px system-ui"; c.fillText("YOU", px - 13, py - 43);
   c.font = "bold 11px system-ui"; const sub = g.hasAxe ? "parka + stone axe" : "parka · bare hands", sw = c.measureText(sub).width;
-  c.fillStyle = "rgba(230,238,246,0.85)"; c.fillRect(px - 44 - 3, py + 22, sw + 6, 14);
+  c.fillStyle = "#e6eef6"; c.fillRect(px - 44 - 3, py + 22, sw + 6, 14);
   c.fillStyle = "#12202e"; c.fillText(sub, px - 44, py + 32);
 }
-function lab(c, x, y, txt) { // structure label on an opaque pill: never covered by trees/berries behind it
+function lab(c, x, y, txt) { // structure label on a FULLY opaque pill: never covered, stays readable at night
   c.font = "bold 11px system-ui"; const tw = c.measureText(txt).width;
-  c.fillStyle = "rgba(230,238,246,0.88)"; c.fillRect(x - 3, y - 10, tw + 6, 14);
+  c.fillStyle = "#e6eef6"; c.fillRect(x - 3, y - 10, tw + 6, 14);
   c.fillStyle = "#12202e"; c.fillText(txt, x, y);
 }
 function drawStructures(c, g, cam) {
   const bx = 180 + (g.campShift || 0) - cam.x, by = 1240 - cam.y;
-  if (g.built.includes("fire")) { c.fillStyle = "#ff8c2e"; c.beginPath(); c.arc(bx, by, 15 + Math.sin(performance.now() / 90) * 3, 0, 7); c.fill(); c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fill(); lab(c, bx - 26, by + 32, "CAMPFIRE"); }
-  if (g.built.includes("windbreak")) { c.fillStyle = "#7e8ea3"; c.fillRect(bx + 50, by - 26, 64, 30); lab(c, bx + 38, by + 20, "STONE WINDBREAK"); }
-  if (g.built.includes("tent")) { c.fillStyle = "#a9805a"; c.beginPath(); c.moveTo(bx + 180, by - 34); c.lineTo(bx + 226, by + 8); c.lineTo(bx + 134, by + 8); c.closePath(); c.fill(); lab(c, bx + 158, by + 24, "FUR TENT"); }
-  if (g.built.includes("lantern")) { c.fillStyle = "#8fe8ff"; c.fillRect(bx + 260, by - 22, 12, 18); const gr = c.createRadialGradient(bx + 266, by - 12, 2, bx + 266, by - 12, 52); gr.addColorStop(0, "rgba(160,240,255,0.55)"); gr.addColorStop(1, "rgba(160,240,255,0)"); c.fillStyle = gr; c.beginPath(); c.arc(bx + 266, by - 12, 52, 0, 7); c.fill(); lab(c, bx + 230, by + 16, "ICE LANTERN"); }
+  const flick = Math.sin(performance.now() / 90) * 2;
+  if (g.built.includes("fire")) {
+    // stone ring
+    c.fillStyle = "#7e8ea3"; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(bx - 18 + i * 6, by + 7 - Math.abs(i - 3) * 1.6, 3.6, 0, 7); c.fill(); }
+    // crossed log stack
+    c.save(); c.translate(bx, by + 4); c.rotate(0.5); c.fillStyle = "#6b4a2c"; c.fillRect(-15, -3, 30, 6); c.fillStyle = "#8a6238"; c.fillRect(-15, -3, 30, 2.4); c.restore();
+    c.save(); c.translate(bx, by + 4); c.rotate(-0.5); c.fillStyle = "#5d3f24"; c.fillRect(-15, -3, 30, 6); c.fillStyle = "#7d562e"; c.fillRect(-15, -3, 30, 2.4); c.restore();
+    c.fillStyle = "#a9805a"; c.beginPath(); c.arc(bx - 13, by + 4, 3, 0, 7); c.fill(); c.beginPath(); c.arc(bx + 13, by + 4, 3, 0, 7); c.fill();
+    // tongue-shaped flames: outer orange, mid gold, inner pale — teardrops, not circles
+    const flame = (w2, h2, col, dx) => { c.fillStyle = col; c.beginPath(); c.moveTo(bx + dx, by + 3 - h2); c.bezierCurveTo(bx + dx + w2, by - h2 * 0.35, bx + dx + w2 * 0.55, by + 2, bx + dx, by + 3); c.bezierCurveTo(bx + dx - w2 * 0.55, by + 2, bx + dx - w2, by - h2 * 0.35, bx + dx, by + 3 - h2); c.fill(); };
+    flame(11, 27 + flick * 2, "#ff7a26", 0); flame(7.5, 19 + flick, "#ffb02e", 1.5); flame(4, 11 + flick, "#fff3b0", -0.5);
+    lab(c, bx - 27, by + 34, "CAMPFIRE");
+  }
+  if (g.built.includes("windbreak")) {
+    // wooden stake fence: vertical planks, diagonal brace, angled ground stakes
+    const fx = bx + 52, fy = by - 28;
+    c.strokeStyle = "#5d3f24"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(fx - 2, fy + 30); c.lineTo(fx - 9, fy + 40); c.moveTo(fx + 62, fy + 30); c.lineTo(fx + 69, fy + 40); c.stroke();
+    for (let i = 0; i < 5; i++) {
+      c.fillStyle = i % 2 ? "#8a6238" : "#77552f"; c.fillRect(fx + i * 13, fy + (i % 2) * 3, 11, 30 - (i % 2) * 3);
+      c.fillStyle = "#e8eef4"; c.fillRect(fx + i * 13, fy + (i % 2) * 3, 11, 3); // snow cap
+    }
+    c.save(); c.translate(fx + 31, fy + 15); c.rotate(0.62); c.fillStyle = "#6b4a2c"; c.fillRect(-36, -3, 72, 6); c.restore();
+    c.fillStyle = "#4c3820"; c.fillRect(fx, fy + 8, 64, 3);
+    lab(c, bx + 44, by + 22, "WINDBREAK");
+  }
+  if (g.built.includes("tent")) {
+    const tx = bx + 180, ty = by + 8;
+    // fur tent: solid triangle body, darker seams, fur speckle, door, apex pole
+    c.fillStyle = "#a9805a"; c.beginPath(); c.moveTo(tx, ty - 36); c.lineTo(tx + 46, ty); c.lineTo(tx - 46, ty); c.closePath(); c.fill();
+    c.strokeStyle = "#6e5233"; c.lineWidth = 2; c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.9)"; c.beginPath(); c.moveTo(tx, ty - 36); c.lineTo(tx + 13, ty - 20); c.lineTo(tx - 13, ty - 20); c.closePath(); c.fill(); // snow cap
+    c.strokeStyle = "rgba(110,82,51,0.65)"; c.lineWidth = 1.4;
+    for (let i = 0; i < 8; i++) { const sx = tx - 30 + ((i * 17) % 58), sy = ty - 16 + ((i * 11) % 12); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 5, sy + 2.4); c.stroke(); } // fur strokes
+    c.strokeStyle = "#6e5233"; c.beginPath(); c.moveTo(tx - 30, ty - 12); c.lineTo(tx + 30, ty - 12); c.stroke(); // seam
+    c.fillStyle = "#3d2c1a"; c.beginPath(); c.moveTo(tx, ty - 19); c.lineTo(tx + 11, ty); c.lineTo(tx - 11, ty); c.closePath(); c.fill(); // door
+    c.strokeStyle = "#5d3f24"; c.lineWidth = 3; c.beginPath(); c.moveTo(tx, ty - 36); c.lineTo(tx, ty - 44); c.stroke();
+    lab(c, bx + 152, by + 26, "FUR TENT");
+  }
+  if (g.built.includes("lantern")) { c.fillStyle = "#8fe8ff"; c.fillRect(bx + 306, by - 22, 12, 18); c.strokeStyle = "#dffaff"; c.lineWidth = 1.6; c.strokeRect(bx + 306, by - 22, 12, 18); const gr = c.createRadialGradient(bx + 312, by - 12, 2, bx + 312, by - 12, 52); gr.addColorStop(0, "rgba(160,240,255,0.55)"); gr.addColorStop(1, "rgba(160,240,255,0)"); c.fillStyle = gr; c.beginPath(); c.arc(bx + 312, by - 12, 52, 0, 7); c.fill(); lab(c, bx + 282, by + 18, "ICE LANTERN"); }
 }
 export function drawSkyFx(c, g, w, night) {
   if (night) {
     c.fillStyle = "rgba(38,22,74,0.52)"; c.fillRect(0, 0, 1280, 720);
+    // campfire light: warm radial glow around the fire & the player beside it,
+    // then a vignette so the frame edges fall darker than the firelit camp
+    const camX = Math.max(0, Math.min(w.W - 1280, g.px - (g.camOX || 300)));
+    const camY = Math.max(0, Math.min(w.H - 720, g.py - (g.camOY || 480)));
+    const fx2 = 180 + (g.campShift || 0) - camX, fy2 = 1240 - camY;
+    if (g.built.includes("fire")) {
+      // finely stepped flat-alpha rings: smooth warm falloff, few unique colours
+      for (let r = 264; r >= 24; r -= 20) {
+        const a = (0.30 * Math.pow(1 - r / 288, 1.4)).toFixed(3);
+        c.fillStyle = "rgba(255," + Math.round(120 + (264 - r) * 0.35) + ",40," + a + ")";
+        c.beginPath(); c.arc(fx2, fy2, r, 0, 7); c.fill();
+      }
+      const px2 = g.px - camX, py2 = g.py - camY;
+      for (let r = 108; r >= 28; r -= 20) {
+        const a = (0.16 * Math.pow(1 - r / 128, 1.3)).toFixed(3);
+        c.fillStyle = "rgba(255,175,85," + a + ")";
+        c.beginPath(); c.arc(px2, py2, r, 0, 7); c.fill();
+      }
+    }
+    // vignette: finely stepped flat-alpha frame strokes, edges darkest
+    for (let i = 0; i < 8; i++) {
+      const lw = 16 + i * 26, a = (0.30 - i * 0.038).toFixed(3);
+      c.strokeStyle = "rgba(6,6,22," + a + ")"; c.lineWidth = 16;
+      const off = 8 + i * 26;
+      c.strokeRect(off, off, 1280 - off * 2, 720 - off * 2);
+    }
     c.fillStyle = "#f4eeda"; c.beginPath(); c.arc(928, 108, 42, 0, 7); c.fill();
     c.fillStyle = "rgba(38,22,74,0.9)"; c.beginPath(); c.arc(910, 98, 38, 0, 7); c.fill();
     c.fillStyle = "#fff"; c.font = "bold 14px system-ui"; c.fillText("BIG MOON — Night " + g.day + " of 7 · leopards hunt", 585, 172);

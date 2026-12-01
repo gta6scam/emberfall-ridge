@@ -17,30 +17,46 @@ g.px = 220; g.py = 1180;
 
 function applyScene() {
   if (!scene) return;
-  g.inv = { log: 6, stone: 5, crystal: 1, berry: 3, meat: 2 };
+  // Per-scene lived-in stats: each still is a different moment of the run,
+  // so day/clock, bars and inventory all differ scene to scene.
   g.built = ["fire", "windbreak"]; g.hasAxe = true;
   g.gatheredFlash = "";
   if (scene === "cover") {
-    g.time = 0.45; g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
+    // Day 1, late morning: mid-gather — logs climbing, nothing spent yet.
+    g.day = 1; g.time = 0.45; g.health = 100; g.hunger = 82; g.warmth = 76;
+    g.inv = { log: 5, stone: 3, crystal: 0, berry: 2, meat: 0 };
+    g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
     g.sceneBanner = { title: "Gathering pine log… 60%", sub: "+1 Pine Log", progress: 0.6, col: "#8dff8a" };
     w.trees[0].x = 745; w.trees[0].y = 1195; // the pine being gathered, right beside the player
     w.leopards[0].x = 920; w.leopards[0].y = 1150; w.leopards[0].state = "stalk";
   }
   if (scene === "night") {
-    g.time = 0.92; g.built = ["fire", "tent", "lantern"];
+    // Day 1, deep night: 2 logs burned for warmth, 1 berry eaten,
+    // hunger & warmth falling despite the fire, tent + lantern built.
+    g.day = 1; g.time = 0.92; g.health = 100; g.hunger = 61; g.warmth = 47;
+    g.inv = { log: 3, stone: 5, crystal: 1, berry: 1, meat: 2 };
+    g.built = ["fire", "tent", "lantern"];
     g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
     g.sceneBanner = { title: "Night falls — temperature dropping", sub: "Stay near the campfire · leopards hunt now", col: "#9fd8ff" };
     w.leopards[0].x = 930; w.leopards[0].y = 1160; w.leopards[0].state = "stalk";
   }
   if (scene === "craft") {
-    g.time = 0.5; g.craftOpen = true; g.built = ["fire", "windbreak", "tent"];
+    // Day 2, midday: Ice Lantern just crafted — crystal & a log consumed,
+    // goat meat spent on the fur tent, the new lantern joins the inventory.
+    g.day = 2; g.time = 0.5; g.health = 96; g.hunger = 71; g.warmth = 68;
+    g.inv = { log: 3, stone: 5, crystal: 0, berry: 3, meat: 0 };
+    g.craftOpen = true; g.built = ["fire", "windbreak", "tent", "lantern"];
     g.px = 240; g.py = 1120; g.camOX = 300; g.camOY = 480; // camp low in frame: FUR TENT clears the craft panel
     g.message = "Crafted: Ice Lantern!";
   }
   if (scene === "threat") {
-    g.time = 0.55; g.hitFlash = 0.4; g.health = 88;
+    // Day 2, afternoon: leopard hit landed (health 88), berries eaten
+    // while fleeing (pack down to 1), cold biting (warmth 33).
+    g.day = 2; g.time = 0.58; g.hitFlash = 0.4; g.health = 88; g.hunger = 57; g.warmth = 33;
+    g.inv = { log: 4, stone: 4, crystal: 1, berry: 1, meat: 1 };
     g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
-    w.leopards[0].x = 810; w.leopards[0].y = 1150; w.leopards[0].state = "pounce"; w.avalanche.warn = 99;
+    w.leopards[0].x = 810; w.leopards[0].y = 1150; w.leopards[0].state = "pounce";
+    w.avalanche.warn = 99; w.avalanche.active = true; w.avalanche.x = 1030; w.avalanche.y = 1060;
   }
 }
 applyScene();
@@ -115,7 +131,9 @@ function step(dt) {
     if (g.hitFlash > 0) g.hitFlash -= dt;
   }
   // avalanche cycle: rumble warning, then slide — more often by day, visible
-  const A = w.avalanche; A.t -= dt;
+  const A = w.avalanche;
+  if (scene === "threat") { A.active = true; A.warn = 99; A.x = 1030; A.y = 1060; } // threat still: hold the slide mid-slope so it is photographed
+  A.t -= dt;
   if (A.t <= 4 && A.warn === 0 && !A.active) { A.warn = 4; A.x = g.px + 120; sfx.rumble(); }
   if (A.warn > 0) { A.warn -= dt; if (A.warn <= 0) { A.active = true; A.y = g.py - 320; } }
   if (A.active) { A.y += 330 * dt; if (Math.abs(A.y - g.py) < 60 && Math.abs(A.x - g.px) < 130) { g.health -= 20 * dt; g.hitFlash = 0.3; g.message = "Caught by the avalanche!"; } if (A.y > g.py + 420) { A.active = false; A.t = night ? 26 : 15; } }
