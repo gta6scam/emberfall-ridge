@@ -16,6 +16,7 @@ export function newState() {
     message: "Gather pine logs. Survive 7 summit nights.",
     hitFlash: 0, shake: 0, over: false, won: false, craftOpen: false,
     gatheredFlash: "",
+    campShift: 0, sceneBanner: null, camOX: 0, camOY: 0,
   };
 }
 export function isNight(t) { return t > 0.80 || t < 0.20; }

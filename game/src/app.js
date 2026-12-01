@@ -19,11 +19,29 @@ function applyScene() {
   if (!scene) return;
   g.inv = { log: 6, stone: 5, crystal: 1, berry: 3, meat: 2 };
   g.built = ["fire", "windbreak"]; g.hasAxe = true;
-  g.gatheredFlash = "Pine Log +1";
-  if (scene === "cover") { g.time = 0.45; g.px = 230; g.py = 1150; w.leopards[0].x = 430; w.leopards[0].y = 1080; w.leopards[0].state = "stalk"; }
-  if (scene === "night") { g.time = 0.92; g.built = ["fire", "tent", "lantern"]; w.leopards[0].x = 330; w.leopards[0].y = 1090; w.leopards[0].state = "stalk"; }
-  if (scene === "craft") { g.time = 0.5; g.craftOpen = true; g.built = ["fire", "windbreak", "tent"]; }
-  if (scene === "threat") { g.time = 0.55; g.hitFlash = 0.4; g.health = 88; w.leopards[0].x = 268; w.leopards[0].y = 1130; w.leopards[0].state = "pounce"; w.avalanche.warn = 99; }
+  g.gatheredFlash = "";
+  if (scene === "cover") {
+    g.time = 0.45; g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
+    g.sceneBanner = { title: "Gathering pine log… 60%", sub: "+1 Pine Log", progress: 0.6, col: "#8dff8a" };
+    w.trees[0].x = 745; w.trees[0].y = 1195; // the pine being gathered, right beside the player
+    w.leopards[0].x = 920; w.leopards[0].y = 1150; w.leopards[0].state = "stalk";
+  }
+  if (scene === "night") {
+    g.time = 0.92; g.built = ["fire", "tent", "lantern"];
+    g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
+    g.sceneBanner = { title: "Night falls — temperature dropping", sub: "Stay near the campfire · leopards hunt now", col: "#9fd8ff" };
+    w.leopards[0].x = 930; w.leopards[0].y = 1160; w.leopards[0].state = "stalk";
+  }
+  if (scene === "craft") {
+    g.time = 0.5; g.craftOpen = true; g.built = ["fire", "windbreak", "tent"];
+    g.px = 240; g.py = 1120; g.camOX = 300; g.camOY = 480; // camp low in frame: FUR TENT clears the craft panel
+    g.message = "Crafted: Ice Lantern!";
+  }
+  if (scene === "threat") {
+    g.time = 0.55; g.hitFlash = 0.4; g.health = 88;
+    g.px = 680; g.py = 1210; g.campShift = 300; g.camOX = 560; g.camOY = 390;
+    w.leopards[0].x = 810; w.leopards[0].y = 1150; w.leopards[0].state = "pounce"; w.avalanche.warn = 99;
+  }
 }
 applyScene();
 
@@ -110,7 +128,7 @@ function frame(ts) {
   while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
   const night = isNight(g.time);
   const cam = { x: Math.max(0, Math.min(w.W - 1280, g.px - 640)), y: Math.max(0, Math.min(w.H - 720, g.py - 360)) };
-  if (scene) { cam.x = Math.max(0, g.px - 300); cam.y = Math.max(0, g.py - 480); }
+  if (scene) { cam.x = Math.max(0, Math.min(w.W - 1280, g.px - (g.camOX || 300))); cam.y = Math.max(0, Math.min(w.H - 720, g.py - (g.camOY || 480))); }
   c.clearRect(0, 0, 1280, 720);
   c.save(); if (g.shake > 0) { c.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake); g.shake *= 0.88; }
   drawWorld(c, g, w, cam); c.restore();

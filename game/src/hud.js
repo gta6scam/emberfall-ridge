@@ -22,7 +22,16 @@ export function drawHud(c, g, night) {
   c.fillStyle = "#fff"; c.font = "bold 13px system-ui";
   const items = [["Pine Log", g.inv.log], ["Stone", g.inv.stone], ["Ice Crystal", g.inv.crystal], ["Mtn Berries", g.inv.berry], ["Goat Meat", g.inv.meat]];
   items.forEach((it, i) => c.fillText(it[0] + ": " + it[1], 1014, 106 + i * 17));
-  if (g.gatheredFlash) { c.fillStyle = "rgba(10,18,28,0.8)"; c.fillRect(452, 62, 300, 26); c.fillStyle = "#8dff8a"; c.font = "bold 15px system-ui"; c.fillText("Collected: " + g.gatheredFlash, 462, 80); }
+  if (g.sceneBanner) {
+    const b = g.sceneBanner, bw = 500, bh = b.progress != null ? 56 : 46;
+    c.fillStyle = "rgba(10,18,28,0.85)"; c.fillRect(390, 62, bw, bh);
+    c.fillStyle = b.col || "#8dff8a"; c.font = "bold 16px system-ui"; c.fillText(b.title, 406, 86);
+    if (b.progress != null) {
+      c.fillStyle = "#26313f"; c.fillRect(406, 96, 300, 9);
+      c.fillStyle = "#8dff8a"; c.fillRect(406, 96, 300 * b.progress, 9);
+      c.fillStyle = "#fff"; c.font = "bold 13px system-ui"; c.fillText(b.sub, 716, 105);
+    } else if (b.sub) { c.fillStyle = "#dfe9f2"; c.font = "12px system-ui"; c.fillText(b.sub, 406, 106); }
+  } else if (g.gatheredFlash) { c.fillStyle = "rgba(10,18,28,0.8)"; c.fillRect(452, 62, 300, 26); c.fillStyle = "#8dff8a"; c.font = "bold 15px system-ui"; c.fillText("Collected: " + g.gatheredFlash, 462, 80); }
   c.fillStyle = "rgba(10,18,28,0.75)"; c.fillRect(16, 660, 880, 44);
   c.fillStyle = "#fff"; c.font = "13px system-ui";
   c.fillText("WASD/Arrows move · E gather / hunt · F eat berries · C craft menu · 1-6 craft · Wood: burn for warmth OR save for the rope bridge", 26, 687);
