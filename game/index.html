@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERFALL RIDGE — Survive the Ash</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1c1016; }
+  body { font-family: Verdana, Geneva, sans-serif; color: #f4e8d0; }
+  #stage { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  canvas { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+  #gl { display: none; }
+  #hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  #hud-top { position: absolute; top: 12px; left: 14px; }
+  #hud-day { font-size: 20px; font-weight: bold; letter-spacing: 1px; text-shadow: 0 2px 4px #000; }
+  #hud-phase { margin-left: 10px; color: #ffb347; font-size: 15px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .bar-ico { font-size: 15px; width: 18px; text-align: center; text-shadow: 0 1px 3px #000; }
+  .bar { width: 210px; height: 15px; background: rgba(0,0,0,0.6); border: 1px solid #000; border-radius: 3px; overflow: hidden; }
+  .bar div { height: 100%; }
+  #bar-hp { background: linear-gradient(#ff5a3c, #c22a12); }
+  #bar-hunger { background: linear-gradient(#ffb347, #d07a10); }
+  .bar-num { font-size: 13px; font-weight: bold; text-shadow: 0 1px 3px #000; }
+  #hud-inv { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; }
+  .inv-slot { background: rgba(20,10,8,0.78); border: 1px solid #6b4a2a; border-radius: 4px; padding: 5px 8px; font-size: 12px; min-width: 86px; }
+  .inv-slot b { float: right; color: #ffe08a; font-size: 14px; margin-left: 8px; }
+  .inv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  #hud-craft { position: absolute; top: 12px; right: 14px; width: 250px; background: rgba(20,10,8,0.78); border: 1px solid #6b4a2a; border-radius: 6px; padding: 8px; pointer-events: auto; display: none; }
+  #hud-craft.open { display: block; }
+  #craft-title { font-size: 12px; color: #ffb347; margin-bottom: 6px; }
+  .craft-btn { display: block; width: 100%; text-align: left; background: #2e1d14; color: #f4e8d0; border: 1px solid #8a5f36; border-radius: 4px; padding: 6px 8px; margin-bottom: 5px; cursor: pointer; font-family: inherit; }
+  .craft-btn:hover { background: #4a2c18; }
+  .craft-btn.cant { opacity: 0.45; }
+  .craft-btn b { display: block; font-size: 13px; }
+  .craft-btn span { font-size: 11px; color: #ffe08a; }
+  .craft-btn i { display: block; font-size: 11px; color: #c9b8a0; font-style: normal; }
+  #hud-hint { position: absolute; bottom: 66px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); padding: 5px 12px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+  #hud-log { position: absolute; left: 14px; top: 120px; font-size: 13px; text-shadow: 0 1px 3px #000; }
+  #hud-log div { margin-bottom: 3px; }
+  #hud-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .end { font-size: 30px; font-weight: bold; padding: 18px 30px; border-radius: 8px; text-align: center; }
+  .end.won { background: rgba(20,60,20,0.85); border: 2px solid #7ac74f; }
+  .end.lost { background: rgba(60,10,10,0.85); border: 2px solid #ff5a3c; }
+  #hud-vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s; box-shadow: inset 0 0 120px 40px rgba(255,30,10,0.8); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <canvas id="gl" width="1280" height="720"></canvas>
+  <div id="hud"></div>
+</div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
